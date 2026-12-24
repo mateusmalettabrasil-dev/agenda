@@ -1,0 +1,11 @@
+// Escolhe o ícone do compromisso pelo título. O primeiro que combinar vale.
+const LISTA = [
+  ['barbell', /\b(academia|treino|musculacao|gym|crossfit)\b/], ['volleyball', /\bvolei/], ['soccer-ball', /\b(futebol|futsal|pelada|society)\b/], ['basketball', /\bbasquete/], ['mountains', /\b(escalada|boulder|trilha)\b/], ['swimming-pool', /\b(natacao|piscina|clube)\b/], ['person-simple-run', /\b(corrida|correr|jogo|campeonato|bale|danca|ginastica)\b/],
+  ['microphone-stage', /\b(show|apresentacao|palco|passagem de som)\b/], ['piano-keys', /\b(teclado|piano)\b/], ['music-notes', /\b(ensaio|banda|bateria|musica|violao|guitarra|gravacao)\b/],
+  ['exam', /\b(prova|teste|simulado|avaliacao|enem|vestibular|recuperacao)\b/], ['translate', /\b(ingles|espanhol|frances|idioma|cultura inglesa)\b/], ['book-open', /\b(aula|estudar|estudo|trabalho de|reforco|tarefa|entregar|monitoria|leitura)\b/], ['graduation-cap', /\b(escola|colegio|formatura|faculdade|reuniao de pais)\b/],
+  ['tooth', /\b(dentista|orto|aparelho|ortodontista)\b/], ['syringe', /\b(vacina|exame)\b/], ['stethoscope', /\b(medic[oa]|consulta|fisioterapia|psicolog[oa]|terapia|nutricionista|oftalmo|dermato|pediatra)\b/],
+  ['cake', /\b(aniversario|niver|festa|parabens)\b/], ['church', /\b(missa|igreja|batizado|casamento|culto)\b/], ['fork-knife', /\b(almoco|jantar|ceia|restaurante|lanche|churrasco|rodizio|pizza)\b/], ['coffee', /\bcafe\b/], ['film-slate', /\b(cinema|filme|teatro)\b/], ['game-controller', /\b(videogame|xbox|jogar)\b/],
+  ['umbrella-simple', /\b(praia|ferias)\b/], ['airplane-tilt', /\b(viagem|viajar|voo|aeroporto)\b/], ['car', /\b(carro|oficina|revisao|buscar|levar|carona)\b/], ['shopping-cart', /\b(mercado|supermercado|compras|feira|shopping)\b/], ['scissors', /\b(cabelo|barbeiro|barbearia|salao|unha)\b/], ['dog', /\b(cachorro|gato|pet|veterinari[oa])\b/], ['gift', /\b(presente|natal|amigo oculto)\b/], ['bed', /\b(dormir|descansar)\b/], ['briefcase', /\b(trabalho|reuniao|cliente|consultoria|escritorio)\b/],
+];
+export const assunto = (titulo, padrao = 'calendar-dots') => { const t = titulo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return LISTA.find(([, r]) => r.test(t))?.[0] || padrao; };
+export const ICONES = [...new Set(LISTA.map((l) => l[0]))];
