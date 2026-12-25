@@ -166,6 +166,12 @@ input:not([type=checkbox]), select, textarea { width: 100%; min-height: 50px; pa
 .resumo { display: flex; align-items: center; gap: 14px; background: var(--c); color: var(--f); border-radius: 22px; padding: 12px 14px; font-weight: 700; }
 /* na mesma altura do botão Anotar, para não cobrir o que acabou de entrar */
 /* anotar por frase: o cartão mostra o que foi entendido */
+/* falar: o microfone mora dentro do campo e respira enquanto ouve */
+#fr label { position: relative; } #fr label:has(.ouvir) textarea { padding-right: 62px; }
+.ouvir { position: absolute; right: 5px; bottom: 5px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--forte); transition: background-color .5s var(--calma), color .5s var(--calma), transform .5s var(--calma); } .ouvir svg { width: 24px; height: 24px; } .ouvir:active { transform: scale(.94); }
+.ouvir::before, .ouvir::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--forte); opacity: 0; pointer-events: none; }
+.ouvir[aria-pressed=true] { background: var(--forte); color: var(--sobre); } .ouvir[aria-pressed=true]::before, .ouvir[aria-pressed=true]::after { animation: ouve 2.8s var(--calma) infinite; } .ouvir[aria-pressed=true]::after { animation-delay: 1.4s; }
+@keyframes ouve { from { transform: none; opacity: .3; } to { transform: scale(1.75); opacity: 0; } }
 .previa { min-height: 78px; } .previa .bloco { cursor: default; } .previa .bloco:active { transform: none; } .ideias { display: grid; gap: 8px; justify-items: start; } .ideias button { min-height: 44px; padding: 8px 16px; border-radius: 22px; background: var(--fundo); color: var(--suave); } .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* busca */
 .achados { display: grid; gap: 10px; min-height: 45dvh; align-content: start; } .achados h3 { font-size: 16px; font-weight: 700; color: var(--suave); margin-top: 8px; } .achados .bloco { padding: 10px 14px 10px 10px; } .achados mark { background: color-mix(in srgb, var(--m) 38%, transparent); color: inherit; border-radius: 5px; }

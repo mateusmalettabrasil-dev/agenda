@@ -5,6 +5,7 @@ import * as push from './push.js';
 import { htmlCeu, irCeu, andar, empurrar, pousar, modoEscuro } from './ceu.js';
 import { foto, mover, abas, folhaEntra, aparece, nega, puxar, soltar, anima, fotoFixos, moverFixos } from './movimento.js';
 import { entender, plano } from './frase.js';
+import { podeOuvir, ouvir, falado } from './voz.js';
 import { assunto } from './assunto.js';
 import { desenho } from './desenhos.js';
 
@@ -58,7 +59,7 @@ const desenhoDe = (e) => desenho(assunto(e.titulo, e.agenda === 'familia' ? 'hou
 // a casca fica parada na tela; só o miolo de cada parte é refeito. Assim o céu pode mudar aos poucos.
 function casca() {
   app.innerHTML = `<div class="casca"><div class="alto">${htmlCeu}<div class="dentro"><header class="topo" id="topo"><nav class="abas" aria-label="Qual agenda"><button data-faz="aba" data-v="minha">Minha</button><button data-faz="aba" data-v="familia">Família</button><div class="abas-on" aria-hidden="true"><span>Minha</span><span>Família</span></div></nav>${demo ? '<span class="exemplo">Exemplo</span>' : ''}<button class="redondo" data-faz="buscar" aria-label="Buscar compromisso">${icone('busca')}</button><button class="redondo" data-faz="ajustes" aria-label="Pessoas e ajustes">${icone('pessoas')}</button></header><div id="titulo"></div><div id="conta"></div></div></div><main class="dentro corpo"><section class="fixados" id="b-fix" aria-label="Fixados neste aparelho"></section><section class="calendario" id="cal" aria-label="Calendário"></section><section class="dia" id="b-dia" aria-label="Compromissos"></section></main></div>
-  <div class="fixos"><button class="dizer" data-faz="dizer" aria-label="Anotar com uma frase">${icone('conversa')}</button><button class="anotar" data-faz="anotar" aria-label="Anotar">${icone('mais')}<span>Anotar</span></button></div>`;
+  <div class="fixos">${podeOuvir ? `<button class="dizer" data-faz="falar" aria-label="Falar um compromisso">${icone('microfone')}</button>` : ''}<button class="dizer" data-faz="dizer" aria-label="Anotar com uma frase">${icone('conversa')}</button><button class="anotar" data-faz="anotar" aria-label="Anotar">${icone('mais')}<span>Anotar</span></button></div>`;
 }
 // só refaz a parte que mudou: o que está se mexendo continua até o fim
 const por = (el, html) => { if (el.feito === html) return; el.innerHTML = html; el.feito = html; };
@@ -198,7 +199,7 @@ app.addEventListener('click', async (ev) => {
     case 'hoje': if (E.dia !== hoje) irPara(hoje); else { E.mes = hoje.slice(0, 7); desenhar(); } break;
     case 'reler': $('#b-dia').feito = null; b.disabled = true; b.textContent = 'Lendo…'; await buscar(E.mes, true); break;
     case 'anotar': formulario(); break;
-    case 'dizer': dizerFrase(); break;
+    case 'dizer': dizerFrase(); break; case 'falar': dizerFrase(true); break;
     case 'buscar': buscador(); break;
     case 'abrir': detalhe(mesDe(E.dia)?.eventos.find((e) => e.id === v)); break;
     case 'fixo': detalhe(fixados().find((e) => e.id === v)); break;
@@ -402,10 +403,10 @@ const IDEIAS = ['Vôlei sexta das 18h às 20h', 'Prova de física dia 12 às 7h3
 const listaDias = (l) => { const n = l.map((i) => d.DIAS[i].split('-')[0]); return n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n.at(-1)}` : n[0]; };
 const quandoDe = (r) => r.diaTodo ? (r.ate > r.dia ? `De ${d.curto(r.dia)} a ${d.curto(r.ate)}` : `${maiuscula(d.curto(r.dia))}, o dia todo`) : `${maiuscula(d.curto(r.dia))}, das ${r.ini} às ${r.fim}`;
 const repeteDe = (r) => !r ? '' : `Repete ${{ dia: 'todo dia', semana: `toda semana: ${listaDias(r.dias)}`, mes: 'todo mês', ano: 'todo ano' }[r.freq]}${r.ate ? `, até ${+r.ate.slice(8)} de ${d.nomeMes(r.ate)}` : ''}`;
-function dizerFrase() {
+function dizerFrase(falando = false) {
   if (!E.quem) return recado('Espere a agenda carregar para anotar.');
   let agenda = E.aba === 'familia' && E.quem.temFamilia ? 'familia' : 'minha', idNovo = sorteio(16), antes = '', importante = false;
-  abrirFolha('Anotar com uma frase', `<form id="fr" style="display:contents" novalidate><label><span class="so-leitor">Escreva o compromisso</span><textarea class="nome-ev cresce" name="frase" rows="1" maxlength="200" placeholder="O quê, o dia e a hora" autocomplete="off" enterkeyhint="done"></textarea></label>
+  abrirFolha('Anotar com uma frase', `<form id="fr" style="display:contents" novalidate><label><span class="so-leitor">Escreva o compromisso</span><textarea class="nome-ev cresce" name="frase" rows="1" maxlength="200" placeholder="O quê, o dia e a hora" autocomplete="off" enterkeyhint="done"></textarea>${podeOuvir ? `<button type="button" class="ouvir" data-ouvir aria-pressed="false" aria-label="Falar">${icone('microfone')}</button>` : ''}</label>
     <div class="previa" aria-live="polite"></div><div class="chips" id="ag">${E.quem.temFamilia ? [['minha', 'Minha', eu().cor], ['familia', 'Família', 'familia']].map(([k, n, c]) => `<button type="button" data-ag="${k}" aria-pressed="${agenda === k}" style="${tons(c)}">${n}</button>`).join('') : ''}<button type="button" class="estrela" data-imp aria-pressed="false" style="${tons(agenda === 'familia' ? 'familia' : eu().cor)}">${icone('estrela')}Importante</button></div>
     <p class="erro" role="alert"></p><button class="cheio" id="salva">Anotar</button><button type="button" class="simples" id="ajusta">${icone('lapis')}Ajustar os detalhes</button></form>`);
   const f = $('#fr'), pre = $('.previa', f), ler = () => { const a = d.agoraLocal(); return entender(f.frase.value, { hoje, agora: a.slice(11), base: E.dia }); };
@@ -420,15 +421,29 @@ function dizerFrase() {
     if ($('.simbolo', pre) && $('.simbolo', pre).innerHTML !== era) anima($('.simbolo svg', pre), [{ transform: 'scale(.5) rotate(-30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 620);
     if ($('small', pre) && $('small', pre).textContent !== quando) anima($('small', pre), [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480);
   };
-  ver(); f.frase.focus({ preventScroll: true }); f.frase.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); f.requestSubmit(); } }); f.frase.addEventListener('input', () => { $('.erro', f).textContent = ''; ver(); });
+  // a fala entra no mesmo campo: dá para conferir e corrigir antes de anotar
+  let escuta = null; const mic = $('[data-ouvir]', f), dica = f.frase.placeholder;
+  const calar = () => { escuta = null; mic.setAttribute('aria-pressed', 'false'); mic.setAttribute('aria-label', 'Falar'); f.frase.placeholder = dica; };
+  const largar = () => { if (escuta) { escuta.larga(); calar(); } };
+  const escutar = () => {
+    if (escuta) return escuta.para();
+    const tinha = f.frase.value; let veio = false; f.frase.blur(); f.frase.value = ''; f.frase.placeholder = 'Estou ouvindo…'; $('.erro', f).textContent = ''; ver();
+    mic.setAttribute('aria-pressed', 'true'); mic.setAttribute('aria-label', 'Parar de ouvir');
+    escuta = ouvir({
+      chega(t, acabou) { const r = falado(t); if (!r.texto) return; veio = true; f.frase.value = r.texto.slice(0, 200); if (acabou && r.familia) $('[data-ag=familia]', f)?.click(); ver(); },
+      fim(erro) { calar(); if (!veio) { f.frase.value = tinha; ver(); } $('.erro', f).textContent = erro; },
+    });
+  };
+  if (mic) { mic.onclick = (ev) => { ev.preventDefault(); escutar(); }; folha.addEventListener('close', largar, { once: true }); }
+  ver(); if (falando && mic) escutar(); else f.frase.focus({ preventScroll: true }); f.frase.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); f.requestSubmit(); } }); f.frase.addEventListener('input', () => { largar(); $('.erro', f).textContent = ''; ver(); });
   f.addEventListener('click', (ev) => {
-    const i = ev.target.closest('[data-ideia]'), a = ev.target.closest('[data-ag]'); if (i) { f.frase.value = i.dataset.ideia; ver(); f.frase.focus(); }
+    const i = ev.target.closest('[data-ideia]'), a = ev.target.closest('[data-ag]'); if (i) { largar(); f.frase.value = i.dataset.ideia; ver(); f.frase.focus(); }
     if (a) { agenda = a.dataset.ag; $$('[data-ag]', f).forEach((b) => b.setAttribute('aria-pressed', b === a)); $('[data-imp]', f).style.cssText = tons(agenda === 'familia' ? 'familia' : eu().cor); ver(); }
     const im = ev.target.closest('[data-imp]'); if (im) { importante = !importante; im.setAttribute('aria-pressed', importante); im.innerHTML = `${icone(importante ? 'importante' : 'estrela')}Importante`; anima($('svg', im), [{ transform: 'scale(.4) rotate(-72deg)' }, { transform: 'none' }], 700); ver(); }
-    if (ev.target.closest('#ajusta')) { const r = ler(); formulario(null, { ...evento(r), agenda, ini: r.ini || '14:00', fim: r.fim || '15:00' }); }
+    if (ev.target.closest('#ajusta')) { largar(); const r = ler(); formulario(null, { ...evento(r), agenda, ini: r.ini || '14:00', fim: r.fim || '15:00' }); }
   });
   f.onsubmit = async (ev) => {
-    ev.preventDefault(); const r = ler(); if ($('#salva', f).disabled) return; if (!r.titulo) { $('.erro', f).textContent = 'Escreva também o que é.'; f.frase.focus(); nega(f.frase.closest('label')); return; }
+    ev.preventDefault(); largar(); const r = ler(); if ($('#salva', f).disabled) return; if (!r.titulo) { $('.erro', f).textContent = 'Escreva também o que é.'; f.frase.focus(); nega(f.frase.closest('label')); return; }
     if (await mandar($('#salva', f), 'Anotando…', { acao: 'criar', id: idNovo, agenda, evento: evento(r) }, agenda === 'familia' ? 'Anotado para a família' : 'Anotado') && r.dia !== E.dia) irPara(r.dia);
   };
 }
