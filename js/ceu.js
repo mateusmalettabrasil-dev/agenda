@@ -52,7 +52,7 @@ function pintar(raiz, h) {
   const c = cores(h), s = raiz.style, sol = arco(h, NASCE, POE - NASCE), lua = arco(h, POE, 24 - POE + NASCE), noite = noiteEm(coresDia(h));
   s.setProperty('--alto', H(c.alto)); s.setProperty('--baixo', H(c.baixo)); s.setProperty('--s1', H(mix(c.baixo, c.serra, .5))); s.setProperty('--s2', H(c.serra));
   const l = letra(h); s.setProperty('--letra', H(l)); s.setProperty('--vidro', l === CLARA ? '#ffffff2b' : '#ffffff70');
-  const por = (el, p) => { el.style.opacity = p ? 1 : 0; if (p) el.style.transform = `translate(calc(${p.x.toFixed(2)}cqw - 50%), ${(-(p.y * 128) + 10).toFixed(1)}px)`; };
+  const por = (el, p) => { el.style.opacity = p ? 1 : 0; if (p) el.style.transform = `translate(calc(${p.x.toFixed(2)}cqw - 50%), calc(var(--sobe) * ${(-(p.y * 128) + 10).toFixed(1)}px))`; };
   por(raiz.querySelector('.sol'), sol); por(raiz.querySelector('.lua'), lua); raiz.querySelector('.estrelas').style.opacity = noite; raiz.querySelector('.nuvens').style.opacity = nuvemEm(h) * 2; raiz.querySelector('.aves').style.opacity = noite > .05 ? 0 : 1;
   return c;
 }

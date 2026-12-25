@@ -15,7 +15,7 @@ const maiuscula = (s) => s[0].toUpperCase() + s.slice(1);
 const largo = matchMedia('(min-width: 900px)'), calmo = matchMedia('(prefers-reduced-motion: reduce)');
 
 let hoje = d.agoraLocal().slice(0, 10);
-const E = { aba: guarda.ler('aba', 'minha'), vista: 'dia', dia: hoje, mes: hoje.slice(0, 7), meses: guarda.ler('meses', {}), quem: guarda.ler('quem', null), erro: '', lendo: new Set(), fixos: guarda.ler('fixos', []) };
+const E = { aba: guarda.ler('aba', 'minha'), vista: 'dia', dia: hoje, mes: hoje.slice(0, 7), meses: guarda.ler('meses', {}), quem: guarda.ler('quem', null), erro: '', lendo: new Set(), fixos: guarda.ler('fixos', []), contagem: guarda.ler('contagem', []) };
 const pessoa = (pid) => E.quem?.pessoas.find((p) => p.pid === pid);
 const eu = () => E.quem?.eu;
 
@@ -33,6 +33,7 @@ async function buscar(mes, forcar) {
   if (r.ok) {
     E.erro = ''; E.quem = { eu: r.eu, pessoas: r.pessoas, temFamilia: r.temFamilia, nomeDono: r.nomeDono };
     E.meses[mes] = { t: Date.now(), eventos: r.eventos, ocupado: r.ocupado, faltou: r.faltou };
+    if (r.contagem && !r.contagemFaltou) { E.contagem = r.contagem; guarda.por('contagem', r.contagem); }
     // no celular ficam os 4 meses lidos por último
     guardarMeses(); guarda.por('quem', E.quem);
   } else if (r.motivo === 'sem-acesso') { return porta('Este link não vale mais. Peça um novo a quem criou a agenda.'); }
@@ -56,7 +57,7 @@ const desenhoDe = (e) => desenho(assunto(e.titulo, e.agenda === 'familia' ? 'hou
 
 // a casca fica parada na tela; só o miolo de cada parte é refeito. Assim o céu pode mudar aos poucos.
 function casca() {
-  app.innerHTML = `<div class="casca"><div class="alto">${htmlCeu}<div class="dentro"><header class="topo" id="topo"><nav class="abas" aria-label="Qual agenda"><button data-faz="aba" data-v="minha">Minha</button><button data-faz="aba" data-v="familia">Família</button><div class="abas-on" aria-hidden="true"><span>Minha</span><span>Família</span></div></nav>${demo ? '<span class="exemplo">Exemplo</span>' : ''}<button class="redondo" data-faz="buscar" aria-label="Buscar compromisso">${icone('busca')}</button><button class="redondo" data-faz="ajustes" aria-label="Pessoas e ajustes">${icone('pessoas')}</button></header><div id="titulo"></div></div></div><main class="dentro corpo"><section class="fixados" id="b-fix" aria-label="Fixados neste aparelho"></section><section class="calendario" id="cal" aria-label="Calendário"></section><section class="dia" id="b-dia" aria-label="Compromissos"></section></main></div>
+  app.innerHTML = `<div class="casca"><div class="alto">${htmlCeu}<div class="dentro"><header class="topo" id="topo"><nav class="abas" aria-label="Qual agenda"><button data-faz="aba" data-v="minha">Minha</button><button data-faz="aba" data-v="familia">Família</button><div class="abas-on" aria-hidden="true"><span>Minha</span><span>Família</span></div></nav>${demo ? '<span class="exemplo">Exemplo</span>' : ''}<button class="redondo" data-faz="buscar" aria-label="Buscar compromisso">${icone('busca')}</button><button class="redondo" data-faz="ajustes" aria-label="Pessoas e ajustes">${icone('pessoas')}</button></header><div id="titulo"></div><div id="conta"></div></div></div><main class="dentro corpo"><section class="fixados" id="b-fix" aria-label="Fixados neste aparelho"></section><section class="calendario" id="cal" aria-label="Calendário"></section><section class="dia" id="b-dia" aria-label="Compromissos"></section></main></div>
   <div class="fixos"><button class="dizer" data-faz="dizer" aria-label="Anotar com uma frase">${icone('conversa')}</button><button class="anotar" data-faz="anotar" aria-label="Anotar">${icone('mais')}<span>Anotar</span></button></div>`;
 }
 // só refaz a parte que mudou: o que está se mexendo continua até o fim
@@ -71,6 +72,7 @@ function desenhar({ tipo, n = 0 } = {}) {
   const foco = app.contains(document.activeElement) && document.activeElement.dataset.faz ? { ...document.activeElement.dataset } : null, festa = d.feriado(E.dia), antes = foto(tipo), fixAntes = fotoFixos();
   por($('#b-fix'), telaFixos());
   por($('#titulo'), `<h1>${diaPerto(E.dia)}</h1><p>${+E.dia.slice(8)} de ${d.nomeMes(E.dia)}${festa ? `, ${festa}` : ''}</p><p class="frase">${frase(m)}</p>`);
+  mostrarConta(abriu, tipo);
   por($('#cal'), mesAberto() ? telaMes() : telaSemana());
   por($('#b-dia'), telaDia());
   abas($('.abas'), E.aba); moverFixos(abriu ? null : fixAntes, tipo); mover(antes, tipo, n); ceu(); if (tipo === 'dia') andar($('.alto'), n, calmo.matches); mostrarAlvo(); setTimeout(encolher, 950);
@@ -157,7 +159,7 @@ function porta(erro = '') {
   app.innerHTML = `<div class="porta"><h1>Abra pelo seu link</h1><p>Cada pessoa tem um link próprio. Se você acabou de instalar o app, cole o seu aqui uma vez.</p><form id="entrada"><label>Seu link<input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><p class="erro" role="alert">${x(erro)}</p><button class="cheio">Entrar</button></form></div>`;
   $('#entrada').onsubmit = async (ev) => { ev.preventDefault(); const t = tokenDo(ev.target.link.value); if (!t) { $('.erro').textContent = 'Este link não parece completo. Copie ele inteiro.'; return; } await trocarPessoa(t); };
 }
-async function trocarPessoa(t) { await Promise.all(sumindo.filter((p) => !p.foi).map((p) => apagarJa(p))); await entrar(t); E.meses = {}; E.quem = E.tudo = null; E.fixos = guarda.ler('fixos', []); sumindo = []; desenhar(); buscar(E.mes, true); }
+async function trocarPessoa(t) { await Promise.all(sumindo.filter((p) => !p.foi).map((p) => apagarJa(p))); await entrar(t); E.meses = {}; E.quem = E.tudo = null; E.fixos = guarda.ler('fixos', []); E.contagem = guarda.ler('contagem', []); sumindo = []; desenhar(); buscar(E.mes, true); }
 
 // ---------- mudar de dia
 function irPara(dia) {
@@ -202,6 +204,7 @@ app.addEventListener('click', async (ev) => {
     case 'fixo': detalhe(fixados().find((e) => e.id === v)); break;
     case 'soltar': soltarFixo(fixados().find((e) => e.id === v)); break;
     case 'mais-fixos': E.todosFixos = !E.todosFixos; desenhar(); break;
+    case 'contagem': { const l = contando(); if (l.length === 1) detalhe(l[0]); else if (l.length) folhaConta(l); break; }
     case 'ajustes': ajustes(); break;
     case 'criar-familia': { $('#b-dia').feito = null; b.disabled = true; b.textContent = 'Criando…'; const r = await pedir({ acao: 'familia' }); if (!r.ok) recado(dizer(r)); await reler(); break; }
   }
@@ -235,7 +238,7 @@ function detalhe(e) {
   const quando = e.diaTodo ? (e.ini === e.fim ? `${maiuscula(d.curto(e.ini))}, o dia todo` : `De ${d.curto(e.ini)} a ${d.curto(e.fim)}`) : `${maiuscula(d.curto(e.ini.slice(0, 10)))}, das ${d.hora(e.ini)} às ${d.hora(e.fim)}${e.fim.slice(0, 10) > e.ini.slice(0, 10) ? ' do dia seguinte' : ''}`;
   const quem = e.agenda === 'familia' ? (e.quem.length ? e.quem.map((q) => pessoa(q)?.nome).filter(Boolean).join(', ') : 'Todos') : '', nota = d.semTags(e.nota);
   const preso = fixado(e), botao = (a, on, i, n) => `<button type="button" data-a="${a}" aria-pressed="${on}">${icone(i)}${n}</button>`;
-  abrirFolha(e.titulo, `<div class="resumo" style="${tons(e.agenda === 'familia' ? 'familia' : eu().cor)}"><span class="simbolo">${desenhoDe(e)}</span><p>${quando}</p></div><div class="marcas" style="${tons(e.agenda === 'familia' ? 'familia' : eu().cor)}">${acabou(e) && !e.serie ? '' : botao('fixar', preso, preso ? 'pinado' : 'pino', preso ? 'Fixado' : 'Fixar')}${e.travado ? '' : botao('importante', Boolean(e.importante), e.importante ? 'importante' : 'estrela', 'Importante')}</div>${quem ? `<div class="info">${icone('pessoas')}<span>${x(quem)}</span></div>` : ''}
+  abrirFolha(e.titulo, `<div class="resumo" style="${tons(e.agenda === 'familia' ? 'familia' : eu().cor)}"><span class="simbolo">${desenhoDe(e)}</span><p>${quando}</p></div><div class="marcas" style="${tons(e.agenda === 'familia' ? 'familia' : eu().cor)}">${acabou(e) && !e.serie ? '' : botao('fixar', preso, preso ? 'pinado' : 'pino', preso ? 'Fixado' : 'Fixar')}${e.travado ? '' : botao('importante', Boolean(e.importante), e.importante ? 'importante' : 'estrela', 'Importante')}${e.travado || !(e.contagem || podeContar(e)) ? '' : botao('contagem', Boolean(e.contagem), e.contagem ? 'contando' : 'contagem', e.contagem ? 'Contando os dias' : 'Contar os dias')}</div>${quem ? `<div class="info">${icone('pessoas')}<span>${x(quem)}</span></div>` : ''}
     ${e.local ? `<div class="info">${icone('lugar')}<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.local)}" target="_blank" rel="noopener noreferrer">${x(e.local)}</a></div>` : ''}
     ${e.serie ? `<div class="info">${icone('repete')}<span>Repete</span></div>` : ''}${e.diaTodo ? '' : `<div class="info">${icone('sino')}<span>${e.lembrete === null ? `${nomeLemb(eu().lembrete)}` : nomeLemb(e.lembrete)}</span></div>`}
     ${nota ? `<div class="info">${icone('nota')}<span>${x(nota)}</span></div>` : ''}<p class="erro" role="alert"></p>
@@ -251,6 +254,11 @@ function detalhe(e) {
       const on = !e.importante, ev2 = { titulo: e.titulo, dia: e.ini.slice(0, 10), diaTodo: e.diaTodo, ate: e.fim.slice(0, 10), ini: e.diaTodo ? '' : d.hora(e.ini), fim: e.diaTodo ? '' : d.hora(e.fim), importante: on };
       const vai = (alcance) => (bt) => mandar(bt, 'Um momento…', { acao: 'mudar', ...corpo, alcance, mudou: ['importante'], evento: ev2 }, on ? (e.agenda === 'familia' ? 'Importante para todos' : 'Marcado como importante') : 'Voltou ao normal');
       if (!e.serie) vai('este')(b); else perguntar(on ? 'Marcar quais?' : 'Desmarcar quais?', `Este compromisso repete.${e.agenda === 'familia' ? ' Todos da família vão ver.' : ''}`, [['Só este dia', vai('este'), ''], ['Todos, até os que já passaram', vai('todos'), '']]);
+    }
+    // conta só o dia escolhido, mesmo no que repete: "faltam 12 dias" precisa de uma data só
+    if (b.dataset.a === 'contagem') {
+      const on = !e.contagem; mandar(b, 'Um momento…', { acao: 'mudar', ...corpo, alcance: 'este', mudou: ['contagem'], evento: { titulo: e.titulo, dia: e.ini.slice(0, 10), diaTodo: e.diaTodo, ate: e.fim.slice(0, 10), ini: e.diaTodo ? '' : d.hora(e.ini), fim: e.diaTodo ? '' : d.hora(e.fim), contagem: on } },
+        on ? (e.agenda === 'familia' ? 'Contando os dias para todos' : 'Contando os dias') : 'Parou de contar').then((foi) => { if (foi && on) scrollTo({ top: 0, behavior: calmo.matches ? 'auto' : 'smooth' }); });
     }
     if (b.dataset.a === 'mover') {
       const ir = (bt) => mandar(bt, 'Passando…', { acao: 'mover', ...corpo }, e.agenda === 'minha' ? 'Agora é da família' : 'Agora é só seu');
@@ -443,6 +451,22 @@ async function apagarJa(p, fechando) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) sumindo.filter((p) => !p.foi).forEach((p) => apagarJa(p, true)); }); addEventListener('pagehide', () => sumindo.filter((p) => !p.foi).forEach((p) => apagarJa(p, true)));
 
+// ---------- contagem regressiva: fica no Google, junto do compromisso. No céu aparece a mais próxima
+const podeContar = (e) => { const n = d.entre(hoje, e.ini.slice(0, 10)); return n >= 1 && n <= 365; };
+const contando = () => !eu() ? [] : E.contagem.filter((e) => !some(e) && !acabou(e) && e.ini.slice(0, 10) >= hoje && (E.aba === 'familia' ? e.agenda === 'familia' : d.meus([e], eu().pid).length)).sort((a, b) => a.ini.localeCompare(b.ini));
+const falta = (e) => { const n = d.entre(hoje, e.ini.slice(0, 10)); return n > 1 ? `Faltam ${n} dias` : n ? 'Falta 1 dia' : 'É hoje'; };
+function mostrarConta(abriu, tipo) {
+  const l = contando(), el = $('#conta'), tinha = el.firstChild, era = tinha?.dataset.k, k = l.length ? l[0].agenda + l[0].id : '';
+  $('.alto').classList.toggle('com-conta', Boolean(k));
+  por(el, k ? `<button class="conta" data-faz="contagem" data-k="${x(k)}"><i>${icone('contando')}</i><span class="fala"><strong>${falta(l[0])}</strong><small>${x(l[0].titulo)}</small></span>${l.length > 1 ? `<b aria-label="e mais ${l.length - 1}">+${l.length - 1}</b>` : ''}</button>` : '');
+  if (!k || era === k) return; const b = el.firstChild;
+  anima(b, [{ transform: 'translateY(16px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], 820, { espera: abriu ? 620 : tipo === 'aba' ? 160 : 420 });
+  anima($('i svg', b), [{ transform: 'rotate(-180deg)' }, { transform: 'none' }], 1300, { espera: abriu ? 1100 : 900 });
+}
+function folhaConta(l) {
+  abrirFolha('Contagem regressiva', `<div class="achados">${l.map((e, i) => `<button class="bloco" data-conta="${i}" style="${tons(e.agenda === 'familia' ? 'familia' : eu().cor)}"><span class="simbolo">${desenhoDe(e)}</span><span class="fala"><strong>${nomeDe(e)}</strong><small>${falta(e)}, ${d.curto(e.ini.slice(0, 10))}</small></span></button>`).join('')}</div>`);
+  $('.f-corpo', folha).onclick = (ev) => { const b = ev.target.closest('[data-conta]'); if (b) detalhe(l[+b.dataset.conta]); };
+}
 // ---------- fixados: ficam só neste aparelho. O que repete mostra sempre o próximo
 const chave = (e) => e.serie || e.id, acabou = (e) => (e.diaTodo ? e.fim + 'T24' : e.fim) <= d.agoraLocal(), fixado = (e) => E.fixos.some((f) => f.k === chave(e)), MEIA = 1800000;
 let conferiu = 0; const abriuEm = Date.now();

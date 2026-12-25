@@ -1,5 +1,5 @@
 // Guarda o app no celular e escreve os lembretes. VERSAO e ARQUIVOS são preenchidos por ferramentas/publicar.py.
-const VERSAO = 'agenda-0ccadde4f5';
+const VERSAO = 'agenda-683fd14611';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'assets/icones/aviso-96.png', 'assets/icones/icone-192.png', 'assets/icones/icone-512.png', 'assets/icones/icone.svg', 'css/app.css', 'js/api.js', 'js/app.js', 'js/assunto.js', 'js/ceu.js', 'js/config.js', 'js/dados.js', 'js/desenhos.js', 'js/frase.js', 'js/icones.js', 'js/movimento.js', 'js/push.js'];
 const SERVIDOR = 'https://n8n.srv1730351.hstgr.cloud/webhook/agenda';
 

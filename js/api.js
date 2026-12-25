@@ -9,7 +9,7 @@ export const acesso = () => DEMO || ler('token', '');
 export const demo = Boolean(DEMO);
 export const tokenDo = (texto) => String(texto || '').match(/(?:#eu=|^\s*)([0-9a-f]{32})\s*$/)?.[1] || '';
 export async function entrar(token) {
-  if (token !== ler('token', '')) { por('meses', {}); por('quem', null); por('fixos', []); por('apagar', []); }
+  if (token !== ler('token', '')) { por('meses', {}); por('quem', null); por('fixos', []); por('contagem', []); por('apagar', []); }
   por('token', token);
   // o aviso no celular é escrito pelo service worker, que não enxerga o localStorage
   try { await (await caches.open('agenda-acesso')).put('token', new Response(token)); } catch {}
